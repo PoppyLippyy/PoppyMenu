@@ -100,6 +100,7 @@ namespace PoppyMenu
                         if (Culled(origin, pi.transform.position, out float dist)) continue;
                         
                         string name = pi.GetDisplayName();
+                        // changed equipment interactable color to orange
                         Color color = name.IndexOf("Equipment", System.StringComparison.OrdinalIgnoreCase) >= 0 ? new Color(1f, 0.5f, 0f) : InteractableColor;
                         DrawMarker(cam, pi.transform.position, Label(name, dist), color);
                     }
