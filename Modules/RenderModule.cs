@@ -96,9 +96,12 @@ namespace PoppyMenu
                 {
                     foreach (PurchaseInteraction pi in _interactables)
                     {
-                        if (pi == null) continue;
+                        if (pi == null || !pi.available) continue;
                         if (Culled(origin, pi.transform.position, out float dist)) continue;
-                        DrawMarker(cam, pi.transform.position, Label("Interactable", dist), InteractableColor);
+                        
+                        string name = pi.GetDisplayName();
+                        Color color = name.IndexOf("Equipment", System.StringComparison.OrdinalIgnoreCase) >= 0 ? new Color(1f, 0.5f, 0f) : InteractableColor;
+                        DrawMarker(cam, pi.transform.position, Label(name, dist), color);
                     }
                 }
 
