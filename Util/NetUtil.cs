@@ -539,9 +539,10 @@ namespace PoppyMenu
 
         private static void ChargeTeleporter()
         {
-            TeleporterInteraction tp = TeleporterInteraction.instance;
-            if (tp != null && tp.holdoutZoneController != null)
-                tp.holdoutZoneController.FullyChargeHoldoutZone();
+            foreach (HoldoutZoneController hz in UnityEngine.Object.FindObjectsOfType<HoldoutZoneController>())
+            {
+                if (hz != null) hz.FullyChargeHoldoutZone();
+            }
         }
 
         private static void SkipStage()
