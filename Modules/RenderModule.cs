@@ -33,9 +33,9 @@ namespace PoppyMenu
 
         internal override void Tick()
         {
-            if ((EspInteractables || EspItems) && Time.realtimeSinceStartup >= _nextScan)
+            if ((EspInteractables || EspItems || EspTeleporter) && Time.realtimeSinceStartup >= _nextScan)
             {
-                if (EspInteractables) _interactables = Object.FindObjectsOfType<PurchaseInteraction>();
+                if (EspInteractables || EspTeleporter) _interactables = Object.FindObjectsOfType<PurchaseInteraction>();
                 if (EspItems)
                 {
                     _items = Object.FindObjectsOfType<GenericPickupController>();
@@ -50,7 +50,7 @@ namespace PoppyMenu
             Widgets.SectionBegin("ESP / Wallhack");
             EspMobs = Widgets.Toggle("Enemies", EspMobs);
             EspInteractables = Widgets.Toggle("Interactables", EspInteractables);
-            EspTeleporter = Widgets.Toggle("Teleporter", EspTeleporter);
+            EspTeleporter = Widgets.Toggle("Teleporter & Halcyon", EspTeleporter);
             EspItems = Widgets.Toggle("Dropped Items", EspItems);
             Widgets.Hint("Markers draw through walls while in a run.");
             Widgets.SectionEnd();
@@ -108,20 +108,36 @@ namespace PoppyMenu
                     foreach (PurchaseInteraction pi in _interactables)
                     {
                         if (pi == null || !pi.available) continue;
+                        string name = pi.GetDisplayName();
+                        if (name.IndexOf("Halcyon", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        
                         if (Culled(origin, pi.transform.position, out float dist)) continue;
                         
-                        string name = pi.GetDisplayName();
                         // changed equipment interactable color to orange
                         Color color = name.IndexOf("Equipment", System.StringComparison.OrdinalIgnoreCase) >= 0 ? new Color(1f, 0.5f, 0f) : InteractableColor;
                         DrawMarker(cam, pi.transform.position, Label(name, dist), color);
                     }
                 }
 
-                if (EspTeleporter && TeleporterInteraction.instance != null)
+                if (EspTeleporter)
                 {
-                    Vector3 tp = TeleporterInteraction.instance.transform.position;
-                    if (!Culled(origin, tp, out float dist))
-                        DrawMarker(cam, tp, Label("Teleporter", dist), TeleporterColor);
+                    if (TeleporterInteraction.instance != null)
+                    {
+                        Vector3 tp = TeleporterInteraction.instance.transform.position;
+                        if (!Culled(origin, tp, out float dist))
+                            DrawMarker(cam, tp, Label("Teleporter", dist), TeleporterColor);
+                    }
+                    
+                    foreach (PurchaseInteraction pi in _interactables)
+                    {
+                        if (pi == null || !pi.available) continue;
+                        string name = pi.GetDisplayName();
+                        if (name.IndexOf("Halcyon", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            if (Culled(origin, pi.transform.position, out float dist)) continue;
+                            DrawMarker(cam, pi.transform.position, Label(name, dist), TeleporterColor);
+                        }
+                    }
                 }
 
                 if (EspItems)
