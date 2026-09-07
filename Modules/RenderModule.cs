@@ -50,7 +50,7 @@ namespace PoppyMenu
             Widgets.SectionBegin("ESP / Wallhack");
             EspMobs = Widgets.Toggle("Enemies", EspMobs);
             EspInteractables = Widgets.Toggle("Interactables", EspInteractables);
-            EspTeleporter = Widgets.Toggle("Teleporter & Halcyon", EspTeleporter);
+            EspTeleporter = Widgets.Toggle("Teleporter", EspTeleporter);
             EspItems = Widgets.Toggle("Dropped Items", EspItems);
             Widgets.Hint("Markers draw through walls while in a run.");
             Widgets.SectionEnd();
