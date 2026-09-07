@@ -10,6 +10,7 @@ namespace PoppyMenu
         internal static bool EspMobs;
         internal static bool EspInteractables;
         internal static bool EspTeleporter;
+        internal static bool EspItems;
 
         internal static bool ShowNames = true;
         internal static bool ShowDistance = true;
@@ -20,18 +21,26 @@ namespace PoppyMenu
         internal static Color EnemyColor = Color.red;
         internal static Color InteractableColor = Color.cyan;
         internal static Color TeleporterColor = Color.yellow;
+        internal static Color ItemColor = Color.green;
 
         private static GUIStyle _labelStyle;
         private static Color _styleColor = Color.clear;
 
         private static PurchaseInteraction[] _interactables = new PurchaseInteraction[0];
+        private static GenericPickupController[] _items = new GenericPickupController[0];
+        private static PickupPickerController[] _pickers = new PickupPickerController[0];
         private static float _nextScan;
 
         internal override void Tick()
         {
-            if (EspInteractables && Time.realtimeSinceStartup >= _nextScan)
+            if ((EspInteractables || EspItems || EspTeleporter) && Time.realtimeSinceStartup >= _nextScan)
             {
-                _interactables = Object.FindObjectsOfType<PurchaseInteraction>();
+                if (EspInteractables || EspTeleporter) _interactables = Object.FindObjectsOfType<PurchaseInteraction>();
+                if (EspItems)
+                {
+                    _items = Object.FindObjectsOfType<GenericPickupController>();
+                    _pickers = Object.FindObjectsOfType<PickupPickerController>();
+                }
                 _nextScan = Time.realtimeSinceStartup + 0.5f;
             }
         }
@@ -42,6 +51,7 @@ namespace PoppyMenu
             EspMobs = Widgets.Toggle("Enemies", EspMobs);
             EspInteractables = Widgets.Toggle("Interactables", EspInteractables);
             EspTeleporter = Widgets.Toggle("Teleporter", EspTeleporter);
+            EspItems = Widgets.Toggle("Dropped Items", EspItems);
             Widgets.Hint("Markers draw through walls while in a run.");
             Widgets.SectionEnd();
 
@@ -57,6 +67,7 @@ namespace PoppyMenu
             EnemyColor = ColorRow("Enemies", EnemyColor);
             InteractableColor = ColorRow("Interactables", InteractableColor);
             TeleporterColor = ColorRow("Teleporter", TeleporterColor);
+            ItemColor = ColorRow("Items", ItemColor);
             Widgets.SectionEnd();
         }
 
@@ -72,7 +83,7 @@ namespace PoppyMenu
         internal override void DrawOverlay()
         {
             if (!PlayerContext.InGame) return;
-            if (!EspMobs && !EspInteractables && !EspTeleporter) return;
+            if (!EspMobs && !EspInteractables && !EspTeleporter && !EspItems) return;
             Camera cam = Camera.main;
             if (cam == null) return;
 
@@ -96,17 +107,56 @@ namespace PoppyMenu
                 {
                     foreach (PurchaseInteraction pi in _interactables)
                     {
-                        if (pi == null) continue;
+                        if (pi == null || !pi.available) continue;
+                        string name = pi.GetDisplayName();
+                        if (name.IndexOf("Halcyon", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        
                         if (Culled(origin, pi.transform.position, out float dist)) continue;
-                        DrawMarker(cam, pi.transform.position, Label("Interactable", dist), InteractableColor);
+                        
+                        // changed equipment interactable color to orange
+                        Color color = name.IndexOf("Equipment", System.StringComparison.OrdinalIgnoreCase) >= 0 ? new Color(1f, 0.5f, 0f) : InteractableColor;
+                        DrawMarker(cam, pi.transform.position, Label(name, dist), color);
                     }
                 }
 
-                if (EspTeleporter && TeleporterInteraction.instance != null)
+                if (EspTeleporter)
                 {
-                    Vector3 tp = TeleporterInteraction.instance.transform.position;
-                    if (!Culled(origin, tp, out float dist))
-                        DrawMarker(cam, tp, Label("Teleporter", dist), TeleporterColor);
+                    if (TeleporterInteraction.instance != null)
+                    {
+                        Vector3 tp = TeleporterInteraction.instance.transform.position;
+                        if (!Culled(origin, tp, out float dist))
+                            DrawMarker(cam, tp, Label("Teleporter", dist), TeleporterColor);
+                    }
+                    
+                    foreach (PurchaseInteraction pi in _interactables)
+                    {
+                        if (pi == null || !pi.available) continue;
+                        string name = pi.GetDisplayName();
+                        if (name.IndexOf("Halcyon", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            if (Culled(origin, pi.transform.position, out float dist)) continue;
+                            DrawMarker(cam, pi.transform.position, Label(name, dist), TeleporterColor);
+                        }
+                    }
+                }
+
+                if (EspItems)
+                {
+                    foreach (GenericPickupController item in _items)
+                    {
+                        if (item == null || item.consumed) continue;
+                        if (Culled(origin, item.transform.position, out float dist)) continue;
+                        PickupDef def = PickupCatalog.GetPickupDef(item.pickupIndex);
+                        string name = def != null ? Language.GetString(def.nameToken) : "Item";
+                        DrawMarker(cam, item.transform.position, Label(name, dist), ItemColor);
+                    }
+
+                    foreach (PickupPickerController picker in _pickers)
+                    {
+                        if (picker == null || !picker.available) continue;
+                        if (Culled(origin, picker.transform.position, out float dist)) continue;
+                        DrawMarker(cam, picker.transform.position, Label("Command Essence", dist), ItemColor);
+                    }
                 }
             }
             catch {  }
